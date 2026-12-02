@@ -288,9 +288,27 @@ button:hover { background: var(--surface-hover); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 800px) {
-  body { grid-template-columns: 1fr; }
-  aside { display: none; }
-  #readout, #search { right: 16px; }
+  body {
+    height: auto;
+    grid-template-columns: 1fr;
+    position: relative;
+  }
+  #map {
+    height: 55vh;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    order: 1;
+  }
+  aside {
+    border: 0;
+    border-top: 1px solid var(--border);
+    overflow: visible;
+  }
+  aside.right { order: 2; }
+  aside.left  { order: 3; }
+  #search { top: 12px; right: 12px; width: auto; left: 56px; }
+  #readout { display: none; }
 }
 
 /* ---------- Controls from ui.js ---------- */
