@@ -8,7 +8,7 @@ from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -28,7 +28,6 @@ WEB_DIR = PROJECT_ROOT / "web"
 ACCESS_COOKIE = "jarvis_access"
 REFRESH_COOKIE = "jarvis_refresh"
 VERIFIER_COOKIE = "jarvis_pkce"
-OPEN_PATHS = {"/login", "/health", "/auth/google", "/auth/callback"}
 
 app = FastAPI(title="Jarvis", version=__version__)
 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
@@ -54,32 +53,6 @@ def set_session(response, request, access_token, refresh_token):
         response.set_cookie(
             name, value, max_age=30 * 24 * 3600, httponly=True, secure=is_https(request), samesite="lax"
         )
-
-
-# Everything but the sign-in page and the health check needs a signed-in user.
-@app.middleware("http")
-async def require_sign_in(request: Request, call_next):
-    if request.url.path in OPEN_PATHS:
-        return await call_next(request)
-
-    access_token = request.cookies.get(ACCESS_COOKIE)
-    if await run_in_threadpool(auth.is_signed_in, access_token):
-        return await call_next(request)
-
-    refresh_token = request.cookies.get(REFRESH_COOKIE)
-    if refresh_token:
-        try:
-            new_access, new_refresh = await run_in_threadpool(auth.refresh, refresh_token)
-        except auth.AuthError:
-            pass
-        else:
-            response = await call_next(request)
-            set_session(response, request, new_access, new_refresh)
-            return response
-
-    if request.url.path.startswith("/api/"):
-        return JSONResponse({"detail": "Sign in first"}, status_code=401)
-    return RedirectResponse("/login", status_code=303)
 
 
 def login_page(error=""):

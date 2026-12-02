@@ -33,17 +33,9 @@ def test_health():
     assert response.json()["status"] == "ok"
 
 
-def test_signed_out_page_redirects_to_login(monkeypatch):
-    monkeypatch.setattr(auth, "is_signed_in", lambda token: False)
+def test_page_is_open_without_sign_in():
     response = client.get("/", follow_redirects=False)
-    assert response.status_code == 303
-    assert response.headers["location"] == "/login"
-
-
-def test_signed_out_api_is_401(monkeypatch):
-    monkeypatch.setattr(auth, "is_signed_in", lambda token: False)
-    response = client.post("/api/fire/simulate", json={})
-    assert response.status_code == 401
+    assert response.status_code == 200
 
 
 def test_hurricane_layers_come_from_the_database_reader(signed_in, monkeypatch):
